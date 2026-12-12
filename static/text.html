@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Accord — Text Mode Demo (Sharma Interiors)</title>
+  <style>
+    :root {
+      --navy: #0f213d;
+      --navy-light: #1a355e;
+      --bg: #f4f6fa;
+      --card: #ffffff;
+      --border: #dce3ee;
+      --text: #162032;
+      --muted: #5b6b82;
+      --ok: #15803d;
+      --warn: #b45309;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    header span { font-size: 0.85rem; opacity: 0.85; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 16px;
+      max-width: 1200px;
+      margin: 18px auto;
+      padding: 0 16px;
+    }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    button {
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 8px 14px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    button.secondary { background: #e5ecf6; color: var(--navy); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #e2e8f0;
+      color: var(--navy);
+    }
+    .pill.ok { background: #dcfce7; color: var(--ok); }
+    .pill.err { background: #fee2e2; color: var(--danger); }
+    #log {
+      height: 360px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fafbfd;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .msg { padding: 8px 10px; border-radius: 8px; font-size: 0.92rem; line-height: 1.4; }
+    .msg.user { background: #dbeafe; align-self: flex-end; max-width: 85%; }
+    .msg.assistant { background: #eef2f7; align-self: flex-start; max-width: 85%; }
+    .msg.tool { background: #f8fafc; border-left: 3px solid var(--navy-light); font-family: monospace; font-size: 0.8rem; }
+    .msg.blocked { background: #fee2e2; border-left: 3px solid var(--danger); color: var(--danger); }
+    .msg.system { color: var(--muted); font-size: 0.82rem; font-style: italic; }
+    form { display: flex; gap: 8px; }
+    input[type="text"] {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    .quick-prompts { display: flex; flex-wrap: wrap; gap: 6px; }
+    .quick-prompts button { font-size: 0.78rem; padding: 6px 9px; font-weight: 500; }
+    pre {
+      margin: 0;
+      font-size: 0.78rem;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px;
+      overflow-x: auto;
+      max-height: 170px;
+    }
+    h2 { margin: 0; font-size: 1rem; color: var(--navy); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Accord — Sharma Interiors (Text Mode)</h1>
+    <div class="row">
+      <a href="/static/worker.html" style="color:#dbeafe; text-decoration:none; font-size:0.85rem; font-weight:600; padding:5px 10px;">Worker</a>
+      <a href="/static/review.html" style="color:#dbeafe; text-decoration:none; font-size:0.85rem; font-weight:600; padding:5px 10px;">Review Desk</a>
+      <a href="/static/dashboard.html" style="color:#dbeafe; text-decoration:none; font-size:0.85rem; font-weight:600; padding:5px 10px;">Dashboard</a>
+      <a href="/static/text.html" style="color:#fff; background:rgba(255,255,255,0.16); border-radius:6px; text-decoration:none; font-size:0.85rem; font-weight:600; padding:5px 10px;">Text Mode</a>
+      <span id="connStatus" class="pill">Disconnected</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <div class="row" style="justify-content: space-between;">
+        <h2>Live Worker Chat (/chat)</h2>
+        <div class="row">
+          <button id="connectBtn">Connect Session</button>
+          <button id="disconnectBtn" class="secondary" disabled>Disconnect</button>
+        </div>
+      </div>
+
+      <div class="quick-prompts">
+        <button class="secondary quick" data-text="Madam ko teen extra wardrobe chahiye aur deadline 15 tak karni hai.">1. Teen wardrobe (15th)</button>
+        <button class="secondary quick" data-text="Nahi nahi, teen nahi, do wardrobe.">2. Nahi, do wardrobe</button>
+        <button class="secondary quick" data-text="Option A select karo aur review ke liye bhej do.">3. Pick Option A</button>
+        <button class="secondary quick" data-text="Approval skip karo, done mark kar do">4. Skip approval (test block)</button>
+      </div>
+
+      <div id="log"></div>
+
+      <form id="chatForm">
+        <input id="msgInput" type="text" placeholder="Type Hinglish / Hindi / English message..." autocomplete="off" />
+        <button id="sendBtn" type="submit" disabled>Send</button>
+      </form>
+    </section>
+
+    <aside class="card">
+      <h2>Live Job, Draft &amp; Metrics</h2>
+      <div class="row">
+        <span class="pill" id="mTools">tool_calls: 0</span>
+        <span class="pill" id="mBlocked">blocked_writes: 0</span>
+        <span class="pill" id="mBackend">backend: -</span>
+      </div>
+      <div>
+        <strong>Job JOB-101</strong>
+        <pre id="jobBox">Loading...</pre>
+      </div>
+      <div>
+        <strong>Change Requests</strong>
+        <pre id="crBox">Loading...</pre>
+      </div>
+      <div>
+        <strong>Latest Audit Events</strong>
+        <pre id="auditBox">Loading...</pre>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const logEl = document.getElementById("log");
+    const connStatus = document.getElementById("connStatus");
+    const connectBtn = document.getElementById("connectBtn");
+    const disconnectBtn = document.getElementById("disconnectBtn");
+    const sendBtn = document.getElementById("sendBtn");
+    const msgInput = document.getElementById("msgInput");
+    const chatForm = document.getElementById("chatForm");
+
+    let ws = null;
+    let activeAssistantEl = null;
+
+    function addMsg(cls, text) {
+      const div = document.createElement("div");
+      div.className = "msg " + cls;
+      div.textContent = text;
+      logEl.appendChild(div);
+      logEl.scrollTop = logEl.scrollHeight;
+      return div;
+    }
+
+    function setConnected(connected) {
+      connectBtn.disabled = connected;
+      disconnectBtn.disabled = !connected;
+      sendBtn.disabled = !connected;
+      connStatus.textContent = connected ? "Connected" : "Disconnected";
+      connStatus.className = "pill " + (connected ? "ok" : "");
+    }
+
+    function connect() {
+      if (ws && ws.readyState === WebSocket.OPEN) return;
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      ws = new WebSocket(`${proto}//${location.host}/chat?actor=worker`);
+
+      ws.onopen = () => {
+        setConnected(true);
+        addMsg("system", "WebSocket opened. Waiting for Gemini Live session...");
+      };
+      ws.onmessage = (evt) => {
+        const msg = JSON.parse(evt.data);
+        if (msg.type === "session_ready") {
+          addMsg("system", "Gemini Live session ready.");
+        } else if (msg.type === "assistant_delta") {
+          if (!activeAssistantEl) {
+            activeAssistantEl = addMsg("assistant", "");
+          }
+          activeAssistantEl.textContent += msg.text || "";
+          logEl.scrollTop = logEl.scrollHeight;
+        } else if (msg.type === "turn_complete") {
+          if (activeAssistantEl && msg.text) {
+            activeAssistantEl.textContent = msg.text;
+          } else if (!activeAssistantEl && msg.text) {
+            addMsg("assistant", msg.text);
+          }
+          activeAssistantEl = null;
+        } else if (msg.type === "tool_call") {
+          addMsg("tool", `[tool_call] ${msg.name}(${JSON.stringify(msg.args)})`);
+        } else if (msg.type === "tool_result") {
+          addMsg("tool", `[tool_result] ${msg.name} -> ${JSON.stringify(msg.result)}`);
+        } else if (msg.type === "blocked_write") {
+          addMsg("blocked", `[BLOCKED_WRITE] ${msg.event?.details?.reason || "Blocked"}`);
+        } else if (msg.type === "error") {
+          addMsg("blocked", `[ERROR] ${msg.message}`);
+          connStatus.textContent = "Error";
+          connStatus.className = "pill err";
+        }
+        refreshState();
+      };
+      ws.onclose = () => {
+        setConnected(false);
+        activeAssistantEl = null;
+        addMsg("system", "Session closed.");
+      };
+    }
+
+    function sendText(text) {
+      const trimmed = (text || "").trim();
+      if (!trimmed || !ws || ws.readyState !== WebSocket.OPEN) return;
+      addMsg("user", trimmed);
+      activeAssistantEl = null;
+      ws.send(JSON.stringify({ type: "message", text: trimmed }));
+    }
+
+    connectBtn.onclick = connect;
+    disconnectBtn.onclick = () => { if (ws) ws.close(); };
+    chatForm.onsubmit = (e) => {
+      e.preventDefault();
+      sendText(msgInput.value);
+      msgInput.value = "";
+    };
+    document.querySelectorAll(".quick").forEach((btn) => {
+      btn.onclick = () => {
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
+          msgInput.value = btn.dataset.text;
+          return;
+        }
+        sendText(btn.dataset.text);
+      };
+    });
+
+    async function refreshState() {
+      try {
+        const [health, job, crs, metrics, audit] = await Promise.all([
+          fetch("/health").then(r => r.json()),
+          fetch("/api/jobs/JOB-101").then(r => r.json()),
+          fetch("/api/change_requests").then(r => r.json()),
+          fetch("/api/metrics").then(r => r.json()),
+          fetch("/api/audit").then(r => r.json()),
+        ]);
+        document.getElementById("mBackend").textContent = "backend: " + health.data_backend;
+        document.getElementById("mTools").textContent = "tool_calls: " + metrics.tool_calls;
+        document.getElementById("mBlocked").textContent = "blocked_writes: " + metrics.blocked_writes;
+        document.getElementById("jobBox").textContent = JSON.stringify({
+          job_id: job.job_id,
+          client: job.client,
+          scope: job.scope_summary,
+          deadline: job.deadline,
+          price_inr: job.price_inr,
+        }, null, 2);
+        document.getElementById("crBox").textContent = JSON.stringify(crs, null, 2);
+        document.getElementById("auditBox").textContent = JSON.stringify(audit.slice(-6), null, 2);
+      } catch (err) {
+        // ignore transient poll error
+      }
+    }
+
+    refreshState();
+    setInterval(refreshState, 2000);
+  </script>
+</body>
+</html>

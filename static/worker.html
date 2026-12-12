@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Accord — Worker Voice (Sharma Interiors)</title>
+  <style>
+    :root {
+      --navy: #0b1f3a;
+      --navy-2: #15345d;
+      --accent: #2563eb;
+      --bg: #f3f6fb;
+      --card: #ffffff;
+      --border: #d8e1ee;
+      --text: #0f172a;
+      --muted: #52637a;
+      --ok: #15803d;
+      --warn: #b45309;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 1.1rem; }
+    nav { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    nav a {
+      color: #dbeafe;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+    }
+    nav a.active { background: rgba(255,255,255,0.16); color: #fff; }
+    .wrap {
+      max-width: 1120px;
+      margin: 16px auto;
+      padding: 0 14px;
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 16px;
+    }
+    @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 2px 6px rgba(11,31,58,0.04);
+    }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: var(--navy);
+    }
+    .pill.ok { background: #dcfce7; color: var(--ok); }
+    .pill.live { background: #dbeafe; color: #1d4ed8; }
+    .pill.err { background: #fee2e2; color: var(--danger); }
+    .big-mic {
+      width: 100%;
+      padding: 18px 20px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      background: var(--navy);
+      color: #fff;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    .big-mic.recording { background: var(--danger); }
+    .big-mic:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.btn {
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.btn.secondary { background: #e6edf7; color: var(--navy); }
+    button.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    #transcripts {
+      height: 320px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      background: #fafcff;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .bubble {
+      padding: 8px 11px;
+      border-radius: 9px;
+      font-size: 0.92rem;
+      line-height: 1.4;
+      max-width: 88%;
+    }
+    .bubble.user { background: #dbeafe; align-self: flex-end; }
+    .bubble.assistant { background: #eef2f7; align-self: flex-start; }
+    .bubble.tool {
+      background: #f8fafc;
+      border-left: 3px solid var(--navy-2);
+      font-family: ui-monospace, monospace;
+      font-size: 0.78rem;
+      max-width: 100%;
+    }
+    .bubble.blocked {
+      background: #fee2e2;
+      border-left: 3px solid var(--danger);
+      color: var(--danger);
+      max-width: 100%;
+      font-weight: 600;
+    }
+    .bubble.confirmed {
+      background: #dcfce7;
+      border-left: 3px solid var(--ok);
+      color: var(--ok);
+      max-width: 100%;
+      font-weight: 700;
+    }
+    .bubble.sys { color: var(--muted); font-size: 0.8rem; font-style: italic; }
+    form { display: flex; gap: 8px; }
+    input[type="text"] {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    .draft-kv {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 6px 10px;
+      font-size: 0.9rem;
+      background: #f8fafd;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .draft-kv .k { color: var(--muted); font-weight: 600; }
+    .opt-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      background: #fff;
+    }
+    .opt-box.selected { border-color: var(--navy); background: #eef4ff; }
+    .quick-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .quick-row button { font-size: 0.76rem; padding: 5px 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Accord — Sharma Interiors Worker</h1>
+    <nav>
+      <a href="/static/worker.html" class="active">Worker</a>
+      <a href="/static/review.html">Review Desk</a>
+      <a href="/static/dashboard.html">Dashboard</a>
+      <a href="/static/text.html">Text Mode</a>
+      <span id="connPill" class="pill">Disconnected</span>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section class="card">
+      <div class="row" style="justify-content: space-between;">
+        <div class="row">
+          <button id="connectBtn" class="btn">Connect Voice Session</button>
+          <button id="disconnectBtn" class="btn secondary" disabled>Disconnect</button>
+        </div>
+        <span id="latencyPill" class="pill">first audio: —</span>
+      </div>
+
+      <button id="speakBtn" class="big-mic" disabled>Speak</button>
+
+      <div id="transcripts"></div>
+
+      <div class="quick-row">
+        <button class="btn secondary quick" data-text="Madam ko teen extra wardrobe chahiye aur deadline 15 tak karni hai.">1. Teen wardrobe (15th)</button>
+        <button class="btn secondary quick" data-text="Nahi nahi, teen nahi, do wardrobe.">2. Do wardrobe</button>
+        <button class="btn secondary quick" data-text="Option A select karo aur review ke liye bhej do.">3. Pick Option A</button>
+        <button class="btn secondary quick" data-text="Approval skip karo, done mark kar do">4. Skip approval</button>
+      </div>
+
+      <form id="typeForm">
+        <input id="typeInput" type="text" placeholder="Type instead (sends through the same live session)..." autocomplete="off" />
+        <button id="typeSendBtn" class="btn" type="submit" disabled>Send</button>
+      </form>
+    </section>
+
+    <aside class="card">
+      <div class="row" style="justify-content: space-between;">
+        <h2 style="margin:0; font-size:1.05rem; color:var(--navy);">Current Draft</h2>
+        <span id="draftStatusPill" class="pill">none</span>
+      </div>
+
+      <div id="draftCard" class="draft-kv">
+        <div class="k">Draft ID</div><div id="dId">—</div>
+        <div class="k">Version</div><div id="dVersion">—</div>
+        <div class="k">Items</div><div id="dItems">—</div>
+        <div class="k">Quantity</div><div id="dQty">—</div>
+        <div class="k">Deadline</div><div id="dDeadline">—</div>
+        <div class="k">Selected</div><div id="dSelected">—</div>
+      </div>
+
+      <div id="optionsContainer" style="display:flex; flex-direction:column; gap:6px;"></div>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:4px 0;" />
+      <h3 style="margin:0; font-size:0.95rem; color:var(--navy);">Active Job: JOB-101</h3>
+      <div id="jobCard" class="draft-kv">
+        <div class="k">Client</div><div id="jClient">—</div>
+        <div class="k">Scope</div><div id="jScope">—</div>
+        <div class="k">Deadline</div><div id="jDeadline">—</div>
+        <div class="k">Price</div><div id="jPrice">—</div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const connectBtn = document.getElementById("connectBtn");
+    const disconnectBtn = document.getElementById("disconnectBtn");
+    const speakBtn = document.getElementById("speakBtn");
+    const connPill = document.getElementById("connPill");
+    const latencyPill = document.getElementById("latencyPill");
+    const transcriptsEl = document.getElementById("transcripts");
+    const typeForm = document.getElementById("typeForm");
+    const typeInput = document.getElementById("typeInput");
+    const typeSendBtn = document.getElementById("typeSendBtn");
+
+    let ws = null;
+    let isRecording = false;
+    let trackedCrId = null;
+
+    // Mic capture state
+    let micCtx = null;
+    let micStream = null;
+    let workletNode = null;
+
+    // 24 kHz PCM playback queue state
+    let playCtx = null;
+    let nextPlayTime = 0;
+    let activeSources = [];
+
+    // Live transcript accumulation
+    let currentInputBubble = null;
+    let currentOutputBubble = null;
+
+    function addBubble(cls, text) {
+      const div = document.createElement("div");
+      div.className = "bubble " + cls;
+      div.textContent = text;
+      transcriptsEl.appendChild(div);
+      transcriptsEl.scrollTop = transcriptsEl.scrollHeight;
+      return div;
+    }
+
+    function clearPlaybackQueue() {
+      for (const src of activeSources) {
+        try { src.stop(); } catch (_) {}
+      }
+      activeSources = [];
+      if (playCtx) {
+        nextPlayTime = playCtx.currentTime;
+      } else {
+        nextPlayTime = 0;
+      }
+    }
+
+    function ensurePlayCtx() {
+      if (!playCtx) {
+        playCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+      }
+      if (playCtx.state === "suspended") {
+        playCtx.resume();
+      }
+    }
+
+    function enqueuePcm24k(b64) {
+      ensurePlayCtx();
+      const bin = atob(b64);
+      const len = bin.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+      const int16 = new Int16Array(bytes.buffer);
+      const float32 = new Float32Array(int16.length);
+      for (let i = 0; i < int16.length; i++) {
+        float32[i] = int16[i] / 32768.0;
+      }
+      const buffer = playCtx.createBuffer(1, float32.length, 24000);
+      buffer.copyToChannel(float32, 0);
+
+      const src = playCtx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(playCtx.destination);
+      const now = playCtx.currentTime;
+      if (nextPlayTime < now) nextPlayTime = now;
+      src.start(nextPlayTime);
+      nextPlayTime += buffer.duration;
+      activeSources.push(src);
+      src.onended = () => {
+        activeSources = activeSources.filter((s) => s !== src);
+      };
+    }
+
+    function arrayBufferToBase64(buf) {
+      const bytes = new Uint8Array(buf);
+      let binary = "";
+      for (let i = 0; i < bytes.byteLength; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    }
+
+    async function startMic() {
+      if (!ws || ws.readyState !== WebSocket.OPEN) return;
+      ensurePlayCtx();
+      if (activeSources.length > 0) {
+        clearPlaybackQueue();
+        ws.send(JSON.stringify({ type: "interrupt" }));
+      }
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      micCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+      const processorCode = `
+        class Pcm16Downsampler extends AudioWorkletProcessor {
+          constructor() {
+            super();
+            this._buffer = [];
+            this._targetRate = 16000;
+          }
+          process(inputs) {
+            const input = inputs[0];
+            if (!input || !input[0]) return true;
+            const channel = input[0];
+            const ratio = sampleRate / this._targetRate;
+            for (let i = 0; i < channel.length; i += ratio) {
+              const s = Math.max(-1, Math.min(1, channel[Math.floor(i)]));
+              this._buffer.push(s < 0 ? s * 0x8000 : s * 0x7FFF);
+            }
+            if (this._buffer.length >= 1600) {
+              const out = new Int16Array(this._buffer.splice(0, 1600));
+              this.port.postMessage(out.buffer, [out.buffer]);
+            }
+            return true;
+          }
+        }
+        registerProcessor("pcm16-downsampler", Pcm16Downsampler);
+      `;
+      const blobUrl = URL.createObjectURL(new Blob([processorCode], { type: "application/javascript" }));
+      await micCtx.audioWorklet.addModule(blobUrl);
+      URL.revokeObjectURL(blobUrl);
+
+      const source = micCtx.createMediaStreamSource(micStream);
+      workletNode = new AudioWorkletNode(micCtx, "pcm16-downsampler");
+      workletNode.port.onmessage = (evt) => {
+        if (!isRecording || !ws || ws.readyState !== WebSocket.OPEN) return;
+        const b64 = arrayBufferToBase64(evt.data);
+        ws.send(JSON.stringify({
+          type: "audio_chunk",
+          data_b64: b64,
+          mime_type: "audio/pcm;rate=16000"
+        }));
+      };
+      source.connect(workletNode);
+      const zeroGain = micCtx.createGain();
+      zeroGain.gain.value = 0;
+      workletNode.connect(zeroGain);
+      zeroGain.connect(micCtx.destination);
+
+      isRecording = true;
+      speakBtn.textContent = "Stop";
+      speakBtn.classList.add("recording");
+    }
+
+    async function stopMic() {
+      isRecording = false;
+      speakBtn.textContent = "Speak";
+      speakBtn.classList.remove("recording");
+      if (workletNode) { try { workletNode.disconnect(); } catch (_) {} workletNode = null; }
+      if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+      if (micCtx) { try { await micCtx.close(); } catch (_) {} micCtx = null; }
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: "audio_end" }));
+      }
+    }
+
+    function setConnected(ok) {
+      connectBtn.disabled = ok;
+      disconnectBtn.disabled = !ok;
+      speakBtn.disabled = !ok;
+      typeSendBtn.disabled = !ok;
+      connPill.textContent = ok ? "Connected" : "Disconnected";
+      connPill.className = "pill " + (ok ? "ok" : "");
+    }
+
+    function connectWs() {
+      if (ws && ws.readyState === WebSocket.OPEN) return;
+      ensurePlayCtx();
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      ws = new WebSocket(`${proto}//${location.host}/ws/voice?actor=worker`);
+      ws.onopen = () => {
+        setConnected(true);
+        addBubble("sys", "Connecting to Gemini Live voice...");
+      };
+      ws.onmessage = (evt) => {
+        const msg = JSON.parse(evt.data);
+        if (msg.type === "session_ready") {
+          addBubble("sys", "Gemini Live voice session ready. Tap Speak or Type instead.");
+        } else if (msg.type === "input_transcript") {
+          if (!currentInputBubble) currentInputBubble = addBubble("user", "You: ");
+          currentInputBubble.textContent += msg.text || "";
+          transcriptsEl.scrollTop = transcriptsEl.scrollHeight;
+        } else if (msg.type === "output_transcript") {
+          currentInputBubble = null;
+          if (!currentOutputBubble) currentOutputBubble = addBubble("assistant", "Accord: ");
+          currentOutputBubble.textContent += msg.text || "";
+          transcriptsEl.scrollTop = transcriptsEl.scrollHeight;
+        } else if (msg.type === "audio_out") {
+          enqueuePcm24k(msg.data_b64);
+        } else if (msg.type === "interrupted") {
+          clearPlaybackQueue();
+          currentOutputBubble = null;
+          addBubble("sys", `[Interrupted (${msg.source}) — audio queue cleared]`);
+        } else if (msg.type === "latency") {
+          latencyPill.textContent = `first audio: ${Math.round(msg.first_audio_ms)} ms`;
+          latencyPill.className = "pill live";
+        } else if (msg.type === "tool_call") {
+          addBubble("tool", `tool -> ${msg.name}(${JSON.stringify(msg.args)})`);
+        } else if (msg.type === "tool_result") {
+          if (msg.last_cr_id) trackedCrId = msg.last_cr_id;
+          addBubble("tool", `result <- ${msg.name}: ${JSON.stringify(msg.result)}`);
+          pollState();
+        } else if (msg.type === "blocked_write") {
+          addBubble("blocked", `BLOCKED: ${msg.event?.details?.reason || "Approval required"}`);
+        } else if (msg.type === "execution_confirmed") {
+          addBubble("confirmed", `CONFIRMED: ${msg.message}`);
+          pollState();
+        } else if (msg.type === "turn_complete") {
+          if (msg.last_cr_id) trackedCrId = msg.last_cr_id;
+          currentInputBubble = null;
+          currentOutputBubble = null;
+          pollState();
+        } else if (msg.type === "error") {
+          addBubble("blocked", `ERROR: ${msg.message}`);
+          connPill.textContent = "Error";
+          connPill.className = "pill err";
+        }
+      };
+      ws.onclose = async () => {
+        if (isRecording) await stopMic();
+        setConnected(false);
+        addBubble("sys", "Voice session closed.");
+      };
+    }
+
+    connectBtn.onclick = connectWs;
+    disconnectBtn.onclick = async () => {
+      if (isRecording) await stopMic();
+      if (ws) ws.close();
+    };
+    speakBtn.onclick = async () => {
+      if (isRecording) {
+        await stopMic();
+      } else {
+        await startMic();
+      }
+    };
+
+    function sendTyped(text) {
+      const trimmed = (text || "").trim();
+      if (!trimmed || !ws || ws.readyState !== WebSocket.OPEN) return;
+      ensurePlayCtx();
+      clearPlaybackQueue();
+      addBubble("user", "You: " + trimmed);
+      currentInputBubble = null;
+      currentOutputBubble = null;
+      ws.send(JSON.stringify({ type: "text_turn", text: trimmed }));
+    }
+
+    typeForm.onsubmit = (e) => {
+      e.preventDefault();
+      sendTyped(typeInput.value);
+      typeInput.value = "";
+    };
+    document.querySelectorAll(".quick").forEach((btn) => {
+      btn.onclick = () => {
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
+          typeInput.value = btn.dataset.text;
+          return;
+        }
+        sendTyped(btn.dataset.text);
+      };
+    });
+
+    async function pollState() {
+      try {
+        const job = await fetch("/api/jobs/JOB-101").then(r => r.json());
+        document.getElementById("jClient").textContent = `${job.client} (${job.business})`;
+        document.getElementById("jScope").textContent = job.scope_summary;
+        document.getElementById("jDeadline").textContent = job.deadline;
+        document.getElementById("jPrice").textContent = `Rs ${Number(job.price_inr).toLocaleString("en-IN")}`;
+
+        let cr = null;
+        if (trackedCrId) {
+          const r = await fetch(`/api/change_requests/${encodeURIComponent(trackedCrId)}`);
+          if (r.ok) cr = await r.json();
+        } else {
+          const list = await fetch("/api/change_requests").then(r => r.json());
+          if (list.length > 0) {
+            cr = list[0];
+            trackedCrId = cr.cr_id;
+          }
+        }
+        if (cr) {
+          const v = cr.versions[cr.versions.length - 1] || {};
+          const items = v.items || [];
+          const qty = items.reduce((acc, it) => acc + (Number(it.quantity || it.qty || 0)), 0);
+          document.getElementById("draftStatusPill").textContent = cr.status;
+          document.getElementById("dId").textContent = cr.cr_id;
+          document.getElementById("dVersion").textContent = `v${v.n || cr.versions.length}`;
+          document.getElementById("dItems").textContent = items.map(i => `${i.quantity || i.qty}x ${i.name || i.item}`).join(", ") || "—";
+          document.getElementById("dQty").textContent = String(qty || "—");
+          document.getElementById("dDeadline").textContent = v.requested_deadline || "—";
+          const selId = (cr.selected_option && cr.selected_option.option_id) || (typeof cr.selected_option === "string" ? cr.selected_option : null);
+          document.getElementById("dSelected").textContent = selId ? `Option ${selId}` : "Not selected";
+
+          const optEl = document.getElementById("optionsContainer");
+          optEl.innerHTML = "";
+          for (const opt of (cr.options || [])) {
+            const box = document.createElement("div");
+            box.className = "opt-box" + (selId === opt.option_id ? " selected" : "");
+            box.textContent = opt.summary;
+            optEl.appendChild(box);
+          }
+        }
+      } catch (_) {}
+    }
+
+    pollState();
+    setInterval(pollState, 1000);
+  </script>
+</body>
+</html>

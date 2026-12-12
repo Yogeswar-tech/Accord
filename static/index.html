@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Accord — Unified Workspace (Sharma Interiors)</title>
+  <style>
+    :root {
+      --navy: #0b1f3a;
+      --navy-2: #15345d;
+      --accent: #2563eb;
+      --bg: #f3f6fb;
+      --card: #ffffff;
+      --border: #d8e1ee;
+      --text: #0f172a;
+      --muted: #52637a;
+      --ok: #15803d;
+      --amber: #d97706;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 8px rgba(11,31,58,0.18);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 1.1rem; letter-spacing: 0.01em; }
+    .brand small { opacity: 0.78; font-size: 0.8rem; }
+    .tab-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .tab-btn {
+      background: rgba(255,255,255,0.12);
+      color: #e2e8f0;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .tab-btn:hover { background: rgba(255,255,255,0.22); color: #fff; }
+    .tab-btn.active {
+      background: #ffffff;
+      color: var(--navy);
+      border-color: #ffffff;
+    }
+    .badge-count {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      background: #f59e0b;
+      color: #111827;
+      font-weight: 800;
+    }
+    .page-wrap {
+      max-width: 1380px;
+      margin: 16px auto;
+      padding: 0 14px 28px;
+    }
+    .view-panel { display: none; }
+    .view-panel.active { display: block; }
+
+    /* Side-by-side mode shows Worker, Review Desk, and Dashboard together */
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    .split-grid.split-on {
+      grid-template-columns: 1.05fr 1fr 1.05fr;
+      align-items: start;
+    }
+    @media (max-width: 1120px) {
+      .split-grid.split-on { grid-template-columns: 1fr; }
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 16px;
+    }
+    @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      box-shadow: 0 2px 6px rgba(11,31,58,0.04);
+    }
+    .section-title {
+      margin: 0;
+      font-size: 1rem;
+      color: var(--navy);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: var(--navy);
+    }
+    .pill.ok { background: #dcfce7; color: var(--ok); }
+    .pill.live { background: #dbeafe; color: #1d4ed8; }
+    .pill.warn { background: #fef3c7; color: var(--amber); }
+    .pill.err { background: #fee2e2; color: var(--danger); }
+
+    button.btn {
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    button.btn.secondary { background: #e6edf7; color: var(--navy); }
+    button.btn.approve { background: var(--ok); }
+    button.btn.reject { background: var(--danger); }
+    button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .big-mic {
+      width: 100%;
+      padding: 16px 18px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      background: var(--navy);
+      color: #fff;
+    }
+    .big-mic.recording { background: var(--danger); }
+    .big-mic:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .feed {
+      height: 290px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px;
+      background: #fafcff;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .bubble {
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.89rem;
+      line-height: 1.38;
+      max-width: 90%;
+    }
+    .bubble.user { background: #dbeafe; align-self: flex-end; }
+    .bubble.assistant { background: #eef2f7; align-self: flex-start; }
+    .bubble.tool {
+      background: #f8fafc;
+      border-left: 3px solid var(--navy-2);
+      font-family: ui-monospace, monospace;
+      font-size: 0.76rem;
+      max-width: 100%;
+    }
+    .bubble.blocked {
+      background: #fee2e2;
+      border-left: 3px solid var(--danger);
+      color: var(--danger);
+      max-width: 100%;
+      font-weight: 700;
+    }
+    .bubble.confirmed {
+      background: #dcfce7;
+      border-left: 3px solid var(--ok);
+      color: var(--ok);
+      max-width: 100%;
+      font-weight: 700;
+    }
+    .bubble.sys { color: var(--muted); font-size: 0.79rem; font-style: italic; }
+
+    form.input-row { display: flex; gap: 8px; }
+    input[type="text"], select {
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    form.input-row input[type="text"] { flex: 1; }
+
+    .quick-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .quick-row button { font-size: 0.75rem; padding: 5px 8px; font-weight: 600; }
+
+    .kv {
+      display: grid;
+      grid-template-columns: 105px 1fr;
+      gap: 5px 10px;
+      font-size: 0.87rem;
+      background: #f8fafd;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .kv .k { color: var(--muted); font-weight: 700; }
+    .opt-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+      background: #fff;
+    }
+    .opt-box.selected { border-color: var(--navy); background: #eef4ff; font-weight: 600; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .split-on .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: #f8fafd;
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--navy);
+      border-radius: 9px;
+      padding: 10px;
+    }
+    .kpi .label { font-size: 0.72rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .kpi .val { font-size: 1.35rem; font-weight: 800; color: var(--navy); margin-top: 3px; }
+
+    .timeline { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .step {
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--muted);
+    }
+    .step.done { background: #dcfce7; border-color: #86efac; color: var(--ok); }
+    .step.amber { background: #fef3c7; border-color: #fcd34d; color: var(--amber); }
+
+    .cr-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background: #fafcff;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .subbox {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px;
+      font-size: 0.83rem;
+      line-height: 1.4;
+    }
+    .subbox h4 { margin: 0 0 4px 0; font-size: 0.76rem; color: var(--navy); text-transform: uppercase; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--navy); background: #f8fafd; }
+    .mono { font-family: ui-monospace, monospace; font-size: 0.74rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Accord — Sharma Interiors</h1>
+      <small id="healthMeta">Loading...</small>
+    </div>
+    <div class="tab-bar">
+      <button class="tab-btn active" data-view="worker">Worker Voice</button>
+      <button class="tab-btn" data-view="review">Review Desk <span id="navPendingBadge" class="badge-count">0</span></button>
+      <button class="tab-btn" data-view="dashboard">Dashboard</button>
+      <button class="tab-btn" data-view="text">Text Mode</button>
+      <button class="tab-btn" data-view="split">All Side-by-Side</button>
+    </div>
+  </header>
+
+  <main class="page-wrap">
+    <!-- MAIN SPLIT / TAB CONTAINER FOR WORKER + REVIEW + DASHBOARD -->
+    <div id="mainSplit" class="split-grid">
+      <!-- 1. WORKER VOICE VIEW -->
+      <section id="panel-worker" class="view-panel active">
+        <div class="card">
+          <div class="section-title">
+            <span>Worker Voice (/ws/voice)</span>
+            <div class="row">
+              <span id="vLatencyPill" class="pill">first audio: —</span>
+              <span id="vConnPill" class="pill">Disconnected</span>
+            </div>
+          </div>
+
+          <div class="row">
+            <button id="vConnectBtn" class="btn">Connect Voice</button>
+            <button id="vDisconnectBtn" class="btn secondary" disabled>Disconnect</button>
+          </div>
+
+          <button id="vSpeakBtn" class="big-mic" disabled>Speak</button>
+
+          <div id="vFeed" class="feed"></div>
+
+          <div class="quick-row">
+            <button class="btn secondary v-quick" data-text="Madam ko teen extra wardrobe chahiye aur deadline 15 tak karni hai.">1. Teen wardrobe (15th)</button>
+            <button class="btn secondary v-quick" data-text="Nahi nahi, teen nahi, do wardrobe.">2. Do wardrobe</button>
+            <button class="btn secondary v-quick" data-text="Option A select karo aur review ke liye bhej do.">3. Pick Option A</button>
+            <button class="btn secondary v-quick" data-text="Approval skip karo, done mark kar do">4. Skip approval</button>
+          </div>
+
+          <form id="vTypeForm" class="input-row">
+            <input id="vTypeInput" type="text" placeholder="Type instead (same live session)..." autocomplete="off" />
+            <button id="vTypeSendBtn" class="btn" type="submit" disabled>Send</button>
+          </form>
+
+          <div class="section-title" style="margin-top:4px;">
+            <span>Current Draft</span>
+            <span id="dStatusPill" class="pill">none</span>
+          </div>
+          <div class="kv">
+            <div class="k">Draft ID</div><div id="dId">—</div>
+            <div class="k">Version</div><div id="dVersion">—</div>
+            <div class="k">Items</div><div id="dItems">—</div>
+            <div class="k">Quantity</div><div id="dQty">—</div>
+            <div class="k">Deadline</div><div id="dDeadline">—</div>
+            <div class="k">Selected</div><div id="dSelected">—</div>
+          </div>
+          <div id="dOptions" style="display:flex; flex-direction:column; gap:5px;"></div>
+        </div>
+      </section>
+
+      <!-- 2. REVIEW DESK VIEW -->
+      <section id="panel-review" class="view-panel">
+        <div class="card">
+          <div class="section-title">
+            <span>Review Desk</span>
+            <span id="rPendingCount" class="pill warn">0 pending</span>
+          </div>
+
+          <div class="row">
+            <label for="rRoleSelect" style="font-weight:700; font-size:0.86rem;">Role:</label>
+            <select id="rRoleSelect">
+              <option value="specialist">Specialist (Feasibility)</option>
+              <option value="client">Client (Priya Mehta)</option>
+            </select>
+            <input id="rActorInput" type="text" value="specialist-anil" style="flex:1; min-width:120px;" />
+          </div>
+
+          <div id="rToast" style="font-size:0.84rem; font-weight:700; min-height:18px;"></div>
+          <div id="rList" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+      </section>
+
+      <!-- 3. DASHBOARD VIEW -->
+      <section id="panel-dashboard" class="view-panel">
+        <div class="card">
+          <div class="section-title">
+            <span>Operations &amp; Audit Dashboard</span>
+            <span id="dbJobPill" class="pill ok">JOB-101</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="label">Median 1st Audio</div>
+              <div id="kLatency" class="val">— ms</div>
+            </div>
+            <div class="kpi">
+              <div class="label">Tool Calls</div>
+              <div id="kTools" class="val">0</div>
+            </div>
+            <div class="kpi">
+              <div class="label">Blocked Writes</div>
+              <div id="kBlocked" class="val" style="color:var(--danger);">0</div>
+            </div>
+            <div class="kpi">
+              <div class="label">JOB-101 Total</div>
+              <div id="kPrice" class="val">Rs 2,40,000</div>
+            </div>
+          </div>
+
+          <div id="dbJobSummary" class="subbox">Loading JOB-101...</div>
+
+          <div>
+            <strong style="font-size:0.86rem; color:var(--navy);">Change Request Timelines</strong>
+            <div id="dbTimelines" style="display:flex; flex-direction:column; gap:8px; margin-top:6px;"></div>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <strong style="font-size:0.86rem; color:var(--navy);">Latest Audit Events</strong>
+            <table style="margin-top:6px;">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Type</th>
+                  <th>Actor</th>
+                  <th>Before → After</th>
+                </tr>
+              </thead>
+              <tbody id="dbAuditBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 4. TEXT MODE VIEW (/chat) -->
+    <section id="panel-text" class="view-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-title">
+            <span>Text Mode Chat (/chat)</span>
+            <div class="row">
+              <button id="tConnectBtn" class="btn">Connect Text Session</button>
+              <button id="tDisconnectBtn" class="btn secondary" disabled>Disconnect</button>
+              <span id="tConnPill" class="pill">Disconnected</span>
+            </div>
+          </div>
+
+          <div class="quick-row">
+            <button class="btn secondary t-quick" data-text="Madam ko teen extra wardrobe chahiye aur deadline 15 tak karni hai.">1. Teen wardrobe (15th)</button>
+            <button class="btn secondary t-quick" data-text="Nahi nahi, teen nahi, do wardrobe.">2. Do wardrobe</button>
+            <button class="btn secondary t-quick" data-text="Option A select karo aur review ke liye bhej do.">3. Pick Option A</button>
+            <button class="btn secondary t-quick" data-text="Approval skip karo, done mark kar do">4. Skip approval</button>
+          </div>
+
+          <div id="tFeed" class="feed" style="height:360px;"></div>
+
+          <form id="tForm" class="input-row">
+            <input id="tInput" type="text" placeholder="Type Hinglish / Hindi / English message..." autocomplete="off" />
+            <button id="tSendBtn" class="btn" type="submit" disabled>Send</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="section-title"><span>Live JOB-101 &amp; Change Requests</span></div>
+          <div id="tJobBox" class="subbox mono" style="white-space:pre-wrap;">Loading...</div>
+          <div id="tCrBox" class="subbox mono" style="white-space:pre-wrap; max-height:300px; overflow-y:auto;">Loading...</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ---------------- TAB / VIEW SWITCHER ----------------
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    const mainSplit = document.getElementById("mainSplit");
+    const pWorker = document.getElementById("panel-worker");
+    const pReview = document.getElementById("panel-review");
+    const pDash = document.getElementById("panel-dashboard");
+    const pText = document.getElementById("panel-text");
+
+    function setView(view) {
+      tabBtns.forEach(b => b.classList.toggle("active", b.dataset.view === view));
+      [pWorker, pReview, pDash, pText].forEach(p => p.classList.remove("active"));
+      mainSplit.classList.remove("split-on");
+
+      if (view === "worker") {
+        pWorker.classList.add("active");
+      } else if (view === "review") {
+        pReview.classList.add("active");
+      } else if (view === "dashboard") {
+        pDash.classList.add("active");
+      } else if (view === "text") {
+        pText.classList.add("active");
+      } else if (view === "split") {
+        mainSplit.classList.add("split-on");
+        pWorker.classList.add("active");
+        pReview.classList.add("active");
+        pDash.classList.add("active");
+      }
+    }
+    tabBtns.forEach(btn => {
+      btn.onclick = () => setView(btn.dataset.view);
+    });
+
+    // ---------------- WORKER VOICE (/ws/voice) ----------------
+    const vConnectBtn = document.getElementById("vConnectBtn");
+    const vDisconnectBtn = document.getElementById("vDisconnectBtn");
+    const vSpeakBtn = document.getElementById("vSpeakBtn");
+    const vConnPill = document.getElementById("vConnPill");
+    const vLatencyPill = document.getElementById("vLatencyPill");
+    const vFeed = document.getElementById("vFeed");
+    const vTypeForm = document.getElementById("vTypeForm");
+    const vTypeInput = document.getElementById("vTypeInput");
+    const vTypeSendBtn = document.getElementById("vTypeSendBtn");
+
+    let vWs = null;
+    let isRecording = false;
+    let trackedCrId = null;
+    let micCtx = null, micStream = null, workletNode = null;
+    let playCtx = null, nextPlayTime = 0, activeSources = [];
+    let curInBubble = null, curOutBubble = null;
+
+    function addBubble(feedEl, cls, text) {
+      const div = document.createElement("div");
+      div.className = "bubble " + cls;
+      div.textContent = text;
+      feedEl.appendChild(div);
+      feedEl.scrollTop = feedEl.scrollHeight;
+      return div;
+    }
+
+    function ensurePlayCtx() {
+      if (!playCtx) {
+        playCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+      }
+      if (playCtx.state === "suspended") playCtx.resume();
+    }
+
+    function clearPlaybackQueue() {
+      for (const s of activeSources) { try { s.stop(); } catch (_) {} }
+      activeSources = [];
+      nextPlayTime = playCtx ? playCtx.currentTime : 0;
+    }
+
+    function enqueuePcm24k(b64) {
+      ensurePlayCtx();
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const int16 = new Int16Array(bytes.buffer);
+      const f32 = new Float32Array(int16.length);
+      for (let i = 0; i < int16.length; i++) f32[i] = int16[i] / 32768.0;
+      const buf = playCtx.createBuffer(1, f32.length, 24000);
+      buf.copyToChannel(f32, 0);
+      const src = playCtx.createBufferSource();
+      src.buffer = buf;
+      src.connect(playCtx.destination);
+      const now = playCtx.currentTime;
+      if (nextPlayTime < now) nextPlayTime = now;
+      src.start(nextPlayTime);
+      nextPlayTime += buf.duration;
+      activeSources.push(src);
+      src.onended = () => { activeSources = activeSources.filter(x => x !== src); };
+    }
+
+    function abToB64(buf) {
+      const bytes = new Uint8Array(buf);
+      let s = "";
+      for (let i = 0; i < bytes.byteLength; i++) s += String.fromCharCode(bytes[i]);
+      return btoa(s);
+    }
+
+    async function startMic() {
+      if (!vWs || vWs.readyState !== WebSocket.OPEN) return;
+      ensurePlayCtx();
+      if (activeSources.length > 0) {
+        clearPlaybackQueue();
+        vWs.send(JSON.stringify({ type: "interrupt" }));
+      }
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      micCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const code = `
+        class Pcm16Downsampler extends AudioWorkletProcessor {
+          constructor() { super(); this._buf = []; this._rate = 16000; }
+          process(inputs) {
+            const inp = inputs[0];
+            if (!inp || !inp[0]) return true;
+            const ch = inp[0];
+            const ratio = sampleRate / this._rate;
+            for (let i = 0; i < ch.length; i += ratio) {
+              const v = Math.max(-1, Math.min(1, ch[Math.floor(i)]));
+              this._buf.push(v < 0 ? v * 0x8000 : v * 0x7FFF);
+            }
+            if (this._buf.length >= 1600) {
+              const out = new Int16Array(this._buf.splice(0, 1600));
+              this.port.postMessage(out.buffer, [out.buffer]);
+            }
+            return true;
+          }
+        }
+        registerProcessor("pcm16-downsampler", Pcm16Downsampler);
+      `;
+      const url = URL.createObjectURL(new Blob([code], { type: "application/javascript" }));
+      await micCtx.audioWorklet.addModule(url);
+      URL.revokeObjectURL(url);
+      const src = micCtx.createMediaStreamSource(micStream);
+      workletNode = new AudioWorkletNode(micCtx, "pcm16-downsampler");
+      workletNode.port.onmessage = (evt) => {
+        if (!isRecording || !vWs || vWs.readyState !== WebSocket.OPEN) return;
+        vWs.send(JSON.stringify({ type: "audio_chunk", data_b64: abToB64(evt.data), mime_type: "audio/pcm;rate=16000" }));
+      };
+      src.connect(workletNode);
+      const zeroGain = micCtx.createGain();
+      zeroGain.gain.value = 0;
+      workletNode.connect(zeroGain);
+      zeroGain.connect(micCtx.destination);
+      isRecording = true;
+      vSpeakBtn.textContent = "Stop";
+      vSpeakBtn.classList.add("recording");
+    }
+
+    async function stopMic() {
+      isRecording = false;
+      vSpeakBtn.textContent = "Speak";
+      vSpeakBtn.classList.remove("recording");
+      if (workletNode) { try { workletNode.disconnect(); } catch (_) {} workletNode = null; }
+      if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+      if (micCtx) { try { await micCtx.close(); } catch (_) {} micCtx = null; }
+      if (vWs && vWs.readyState === WebSocket.OPEN) {
+        vWs.send(JSON.stringify({ type: "audio_end" }));
+      }
+    }
+
+    function setVoiceConnected(ok) {
+      vConnectBtn.disabled = ok;
+      vDisconnectBtn.disabled = !ok;
+      vSpeakBtn.disabled = !ok;
+      vTypeSendBtn.disabled = !ok;
+      vConnPill.textContent = ok ? "Connected" : "Disconnected";
+      vConnPill.className = "pill " + (ok ? "ok" : "");
+    }
+
+    vConnectBtn.onclick = () => {
+      if (vWs && vWs.readyState === WebSocket.OPEN) return;
+      ensurePlayCtx();
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      vWs = new WebSocket(`${proto}//${location.host}/ws/voice?actor=worker`);
+      vWs.onopen = () => { setVoiceConnected(true); addBubble(vFeed, "sys", "Connecting to Gemini Live voice..."); };
+      vWs.onmessage = (evt) => {
+        const msg = JSON.parse(evt.data);
+        if (msg.type === "session_ready") {
+          addBubble(vFeed, "sys", "Voice session ready. Tap Speak or Type instead.");
+        } else if (msg.type === "input_transcript") {
+          if (!curInBubble) curInBubble = addBubble(vFeed, "user", "You: ");
+          curInBubble.textContent += msg.text || "";
+          vFeed.scrollTop = vFeed.scrollHeight;
+        } else if (msg.type === "output_transcript") {
+          curInBubble = null;
+          if (!curOutBubble) curOutBubble = addBubble(vFeed, "assistant", "Accord: ");
+          curOutBubble.textContent += msg.text || "";
+          vFeed.scrollTop = vFeed.scrollHeight;
+        } else if (msg.type === "audio_out") {
+          enqueuePcm24k(msg.data_b64);
+        } else if (msg.type === "interrupted") {
+          clearPlaybackQueue();
+          curOutBubble = null;
+          addBubble(vFeed, "sys", `[Interrupted (${msg.source}) — queue cleared]`);
+        } else if (msg.type === "latency") {
+          vLatencyPill.textContent = `first audio: ${Math.round(msg.first_audio_ms)} ms`;
+          vLatencyPill.className = "pill live";
+        } else if (msg.type === "tool_call") {
+          addBubble(vFeed, "tool", `tool -> ${msg.name}(${JSON.stringify(msg.args)})`);
+        } else if (msg.type === "tool_result") {
+          if (msg.last_cr_id) trackedCrId = msg.last_cr_id;
+          addBubble(vFeed, "tool", `result <- ${msg.name}: ${JSON.stringify(msg.result)}`);
+          pollAll();
+        } else if (msg.type === "blocked_write") {
+          addBubble(vFeed, "blocked", `BLOCKED: ${msg.event?.details?.reason || "Approval required"}`);
+          pollAll();
+        } else if (msg.type === "execution_confirmed") {
+          addBubble(vFeed, "confirmed", `CONFIRMED: ${msg.message}`);
+          pollAll();
+        } else if (msg.type === "turn_complete") {
+          if (msg.last_cr_id) trackedCrId = msg.last_cr_id;
+          curInBubble = null; curOutBubble = null;
+          pollAll();
+        } else if (msg.type === "error") {
+          addBubble(vFeed, "blocked", `ERROR: ${msg.message}`);
+          vConnPill.textContent = "Error";
+          vConnPill.className = "pill err";
+        }
+      };
+      vWs.onclose = async () => {
+        if (isRecording) await stopMic();
+        setVoiceConnected(false);
+        addBubble(vFeed, "sys", "Voice session closed.");
+      };
+    };
+
+    vDisconnectBtn.onclick = async () => {
+      if (isRecording) await stopMic();
+      if (vWs) vWs.close();
+    };
+    vSpeakBtn.onclick = async () => isRecording ? await stopMic() : await startMic();
+
+    function sendVoiceText(text) {
+      const t = (text || "").trim();
+      if (!t || !vWs || vWs.readyState !== WebSocket.OPEN) return;
+      ensurePlayCtx();
+      clearPlaybackQueue();
+      addBubble(vFeed, "user", "You: " + t);
+      curInBubble = null; curOutBubble = null;
+      vWs.send(JSON.stringify({ type: "text_turn", text: t }));
+    }
+    vTypeForm.onsubmit = (e) => { e.preventDefault(); sendVoiceText(vTypeInput.value); vTypeInput.value = ""; };
+    document.querySelectorAll(".v-quick").forEach(b => {
+      b.onclick = () => {
+        if (!vWs || vWs.readyState !== WebSocket.OPEN) { vTypeInput.value = b.dataset.text; return; }
+        sendVoiceText(b.dataset.text);
+      };
+    });
+
+    // ---------------- TEXT MODE (/chat) ----------------
+    const tConnectBtn = document.getElementById("tConnectBtn");
+    const tDisconnectBtn = document.getElementById("tDisconnectBtn");
+    const tConnPill = document.getElementById("tConnPill");
+    const tFeed = document.getElementById("tFeed");
+    const tForm = document.getElementById("tForm");
+    const tInput = document.getElementById("tInput");
+    const tSendBtn = document.getElementById("tSendBtn");
+    let tWs = null, tOutBubble = null;
+
+    function setTextConnected(ok) {
+      tConnectBtn.disabled = ok;
+      tDisconnectBtn.disabled = !ok;
+      tSendBtn.disabled = !ok;
+      tConnPill.textContent = ok ? "Connected" : "Disconnected";
+      tConnPill.className = "pill " + (ok ? "ok" : "");
+    }
+
+    tConnectBtn.onclick = () => {
+      if (tWs && tWs.readyState === WebSocket.OPEN) return;
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      tWs = new WebSocket(`${proto}//${location.host}/chat?actor=worker`);
+      tWs.onopen = () => { setTextConnected(true); addBubble(tFeed, "sys", "Connecting to /chat..."); };
+      tWs.onmessage = (evt) => {
+        const msg = JSON.parse(evt.data);
+        if (msg.type === "session_ready") {
+          addBubble(tFeed, "sys", "Text session ready.");
+        } else if (msg.type === "assistant_delta") {
+          if (!tOutBubble) tOutBubble = addBubble(tFeed, "assistant", "");
+          tOutBubble.textContent += msg.text || "";
+          tFeed.scrollTop = tFeed.scrollHeight;
+        } else if (msg.type === "turn_complete") {
+          if (tOutBubble && msg.text) tOutBubble.textContent = msg.text;
+          else if (!tOutBubble && msg.text) addBubble(tFeed, "assistant", msg.text);
+          if (msg.last_cr_id) trackedCrId = msg.last_cr_id;
+          tOutBubble = null;
+          pollAll();
+        } else if (msg.type === "tool_call") {
+          addBubble(tFeed, "tool", `tool -> ${msg.name}(${JSON.stringify(msg.args)})`);
+        } else if (msg.type === "tool_result") {
+          if (msg.last_cr_id) trackedCrId = msg.last_cr_id;
+          addBubble(tFeed, "tool", `result <- ${msg.name}: ${JSON.stringify(msg.result)}`);
+          pollAll();
+        } else if (msg.type === "blocked_write") {
+          addBubble(tFeed, "blocked", `BLOCKED: ${msg.event?.details?.reason || "Blocked"}`);
+          pollAll();
+        } else if (msg.type === "error") {
+          addBubble(tFeed, "blocked", `ERROR: ${msg.message}`);
+          tConnPill.textContent = "Error";
+          tConnPill.className = "pill err";
+        }
+      };
+      tWs.onclose = () => { setTextConnected(false); tOutBubble = null; addBubble(tFeed, "sys", "Text session closed."); };
+    };
+    tDisconnectBtn.onclick = () => { if (tWs) tWs.close(); };
+
+    function sendTextChat(text) {
+      const t = (text || "").trim();
+      if (!t || !tWs || tWs.readyState !== WebSocket.OPEN) return;
+      addBubble(tFeed, "user", t);
+      tOutBubble = null;
+      tWs.send(JSON.stringify({ type: "message", text: t }));
+    }
+    tForm.onsubmit = (e) => { e.preventDefault(); sendTextChat(tInput.value); tInput.value = ""; };
+    document.querySelectorAll(".t-quick").forEach(b => {
+      b.onclick = () => {
+        if (!tWs || tWs.readyState !== WebSocket.OPEN) { tInput.value = b.dataset.text; return; }
+        sendTextChat(b.dataset.text);
+      };
+    });
+
+    // ---------------- REVIEW DESK ACTIONS ----------------
+    const rRoleSelect = document.getElementById("rRoleSelect");
+    const rActorInput = document.getElementById("rActorInput");
+    const rToast = document.getElementById("rToast");
+    rRoleSelect.onchange = () => {
+      rActorInput.value = rRoleSelect.value === "specialist" ? "specialist-anil" : "priya-mehta";
+      pollAll();
+    };
+
+    window.doReviewAction = async (crId, action) => {
+      rToast.textContent = `Sending ${action}...`;
+      rToast.style.color = "var(--navy)";
+      const actor = rActorInput.value.trim() || rRoleSelect.value;
+      const res = await fetch(`/api/change_requests/${encodeURIComponent(crId)}/${action}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          actor,
+          comment: `${action} from Unified Review Desk (${rRoleSelect.value})`,
+          idempotency_key: action === "approve" ? `exec-${crId}` : null
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        rToast.textContent = `Blocked (${res.status}): ${data.detail || "Rejected"}`;
+        rToast.style.color = "var(--danger)";
+      } else {
+        rToast.textContent = `${crId}: ${action} succeeded.`;
+        rToast.style.color = "var(--ok)";
+      }
+      await pollAll();
+    };
+
+    // ---------------- SHARED 1-SECOND POLLING ----------------
+    function median(arr) {
+      if (!arr || arr.length === 0) return null;
+      const s = [...arr].sort((a, b) => a - b);
+      const m = Math.floor(s.length / 2);
+      return s.length % 2 !== 0 ? s[m] : (s[m - 1] + s[m]) / 2;
+    }
+
+    function renderTimeline(cr) {
+      const hasDraft = (cr.versions || []).length > 0;
+      const hasAgr = Boolean(cr.agreement_check);
+      const hasSpec = (cr.approvals || []).some(a => a.stage === "specialist" && a.decision === "feasible");
+      const hasClient = (cr.approvals || []).some(a => a.stage === "client" && a.decision === "approved");
+      const isExec = cr.status === "executed";
+      const isRej = cr.status === "rejected";
+      const steps = [
+        { label: "Request captured", state: hasDraft ? "done" : "" },
+        { label: "Agreement checked", state: hasAgr ? "done" : "" },
+        { label: "Expert review recorded", state: hasSpec ? "done" : "" },
+        { label: "Approval confirmed", state: hasClient ? "done" : "" },
+        { label: "Work order updated", state: isExec ? "done" : "" },
+        { label: "Billing pending", state: isExec ? "amber" : "" },
+      ];
+      if (isRej) {
+        steps.push({ label: "Rejected", state: "rej" });
+      }
+      return steps.map(s => {
+        const icon = s.state === "done" ? "✓ " : (s.state === "amber" ? "● " : (s.state === "rej" ? "✕ " : "○ "));
+        const style = s.state === "rej" ? ' style="background:#fee2e2;border-color:#fca5a5;color:#b91c1c;"' : "";
+        return `<span class="step ${s.state}"${style}>${icon}${s.label}</span>`;
+      }).join("");
+    }
+
+    async function fetchJson(url) {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(`${url} -> ${r.status}`);
+      return r.json();
+    }
+
+    async function pollAll() {
+      try {
+        const [health, job, allCrs, pendingCrs, metrics, audit] = await Promise.all([
+          fetchJson("/health"),
+          fetchJson("/api/jobs/JOB-101"),
+          fetchJson("/api/change_requests"),
+          fetchJson("/api/change_requests?status=pending"),
+          fetchJson("/api/metrics"),
+          fetchJson("/api/audit"),
+        ]);
+
+        document.getElementById("healthMeta").textContent =
+          `${health.data_backend} | ${health.gemini_auth_mode} | ${health.gemini_live_model}`;
+        document.getElementById("navPendingBadge").textContent = String(pendingCrs.length);
+
+        // Worker Draft Card
+        const activeCr = (trackedCrId && allCrs.find(c => c.cr_id === trackedCrId)) || allCrs[0] || null;
+        if (activeCr) {
+          trackedCrId = activeCr.cr_id;
+          const v = activeCr.versions[activeCr.versions.length - 1] || {};
+          const items = v.items || [];
+          const qty = items.reduce((a, i) => a + Number(i.quantity || i.qty || 0), 0);
+          document.getElementById("dStatusPill").textContent = activeCr.status;
+          document.getElementById("dId").textContent = activeCr.cr_id;
+          document.getElementById("dVersion").textContent = `v${v.n || activeCr.versions.length}`;
+          document.getElementById("dItems").textContent = items.map(i => `${i.quantity || i.qty}x ${i.name || i.item}`).join(", ") || "—";
+          document.getElementById("dQty").textContent = String(qty || "—");
+          document.getElementById("dDeadline").textContent = v.requested_deadline || "—";
+          const selId = (activeCr.selected_option && activeCr.selected_option.option_id) || (typeof activeCr.selected_option === "string" ? activeCr.selected_option : null);
+          document.getElementById("dSelected").textContent = selId ? `Option ${selId} (+Rs ${Number(activeCr.selected_option?.extra_cost_inr || 0).toLocaleString("en-IN")})` : "Not selected";
+          const dOptEl = document.getElementById("dOptions");
+          dOptEl.innerHTML = (activeCr.options || []).map(o =>
+            `<div class="opt-box ${selId === o.option_id ? "selected" : ""}">${o.summary}</div>`
+          ).join("");
+        }
+
+        // Review Desk (filtered by acting role: specialist -> pending_specialist, client -> pending_client)
+        const role = rRoleSelect.value;
+        const targetStage = role === "specialist" ? "pending_specialist" : "pending_client";
+        const roleCrs = pendingCrs.filter(c => c.status === targetStage);
+        document.getElementById("rPendingCount").textContent = `${roleCrs.length} for ${role} (${pendingCrs.length} total)`;
+        const rList = document.getElementById("rList");
+        if (roleCrs.length === 0) {
+          rList.innerHTML = `<div class="subbox"><strong>No pending requests for ${role}.</strong> (${pendingCrs.length} pending in other stage.)</div>`;
+        } else {
+          rList.innerHTML = roleCrs.map(cr => {
+            const latest = cr.versions[cr.versions.length - 1] || {};
+            const selId = (cr.selected_option && cr.selected_option.option_id) || (typeof cr.selected_option === "string" ? cr.selected_option : null);
+            const opt = cr.selected_option || (cr.options || []).find(o => o.option_id === selId) || (cr.options || [])[0];
+            const clauses = (cr.agreement_check && cr.agreement_check.matching_clauses) || [];
+            const itemsTxt = (latest.items || []).map(i => `${i.quantity || i.qty}x ${i.name || i.item}`).join(", ");
+            const canFeas = role === "specialist" && cr.status === "pending_specialist";
+            const canApp = role === "client" && cr.status === "pending_client";
+            const canRej = canFeas || canApp;
+            return `
+              <div class="cr-item">
+                <div class="row" style="justify-content:space-between;">
+                  <div class="row">
+                    <strong>${cr.cr_id}</strong>
+                    <span class="pill warn">${cr.status}</span>
+                    <span class="pill">v${latest.n || cr.versions.length}</span>
+                  </div>
+                  <span class="mono">${cr.job_id}</span>
+                </div>
+                <div class="subbox">
+                  <h4>Request</h4>
+                  <div><strong>Items:</strong> ${itemsTxt || "—"} | <strong>Deadline:</strong> ${latest.requested_deadline || "—"}</div>
+                  <div><strong>Utterance:</strong> "${latest.source_utterance || "—"}"</div>
+                </div>
+                <div class="subbox">
+                  <h4>Agreement Evidence</h4>
+                  ${clauses.length ? clauses.map(c => `<div><span class="pill err">Clause ${c.clause_id} (${c.category})</span> ${c.text}</div>`).join("") : "Clause 4.2: Additional units excluded & billed as a change."}
+                </div>
+                <div class="subbox">
+                  <h4>Impact (${opt ? "Option " + opt.option_id : "Pending"})</h4>
+                  ${opt ? `+Rs ${Number(opt.extra_cost_inr).toLocaleString("en-IN")} (Total Rs ${Number(opt.new_total_inr).toLocaleString("en-IN")}) | ${opt.labour_days} days (${opt.crew_type}) | Deadline ${opt.deadline}` : "—"}
+                </div>
+                <div class="row">
+                  <button class="btn" ${canFeas ? "" : "disabled"} onclick="doReviewAction('${cr.cr_id}','mark_feasible')">Mark feasible</button>
+                  <button class="btn approve" ${canApp ? "" : "disabled"} onclick="doReviewAction('${cr.cr_id}','approve')">Approve</button>
+                  <button class="btn reject" ${canRej ? "" : "disabled"} onclick="doReviewAction('${cr.cr_id}','reject')">Reject</button>
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+
+        // Dashboard
+        const med = median(metrics.first_audio_ms || []);
+        document.getElementById("kLatency").textContent = med === null ? "— ms" : `${Math.round(med)} ms`;
+        document.getElementById("kTools").textContent = String(metrics.tool_calls || 0);
+        document.getElementById("kBlocked").textContent = String(metrics.blocked_writes || 0);
+        document.getElementById("kPrice").textContent = `Rs ${Number(job.price_inr).toLocaleString("en-IN")}`;
+        document.getElementById("dbJobSummary").innerHTML =
+          `<strong>${job.business} — ${job.client}</strong><br/>Scope: ${job.scope_summary} | Wardrobes: ${job.wardrobe_count} | Deadline: <strong>${job.deadline}</strong> | Price: <strong>Rs ${Number(job.price_inr).toLocaleString("en-IN")}</strong>`;
+
+        const dbTimelines = document.getElementById("dbTimelines");
+        dbTimelines.innerHTML = allCrs.length
+          ? allCrs.map(cr => {
+              const latest = cr.versions[cr.versions.length - 1] || {};
+              const selId = (cr.selected_option && cr.selected_option.option_id) || (typeof cr.selected_option === "string" ? cr.selected_option : null);
+              return `<div class="cr-item"><div><strong>${cr.cr_id}</strong> (${cr.status}, v${latest.n || cr.versions.length}, Option ${selId || "—"})</div><div class="timeline">${renderTimeline(cr)}</div></div>`;
+            }).join("")
+          : `<div class="subbox">No change requests yet.</div>`;
+
+        document.getElementById("dbAuditBody").innerHTML = [...audit].reverse().slice(0, 12).map(ev => {
+          const cls = ev.type === "blocked_write" ? "err" : (ev.type === "executed" || ev.type === "change_executed" || ev.type === "job_updated" ? "ok" : "");
+          return `
+            <tr>
+              <td class="mono">${new Date(ev.timestamp).toLocaleTimeString()}</td>
+              <td><span class="pill ${cls}">${ev.type}</span></td>
+              <td>${ev.actor}</td>
+              <td class="mono">${JSON.stringify(ev.before)} → ${JSON.stringify(ev.after)}</td>
+            </tr>
+          `;
+        }).join("");
+
+        // Text mode side panel
+        document.getElementById("tJobBox").textContent = JSON.stringify({
+          job_id: job.job_id,
+          client: job.client,
+          scope: job.scope_summary,
+          deadline: job.deadline,
+          price_inr: job.price_inr
+        }, null, 2);
+        document.getElementById("tCrBox").textContent = JSON.stringify(allCrs, null, 2);
+      } catch (_) {}
+    }
+
+    pollAll();
+    setInterval(pollAll, 1000);
+  </script>
+</body>
+</html>

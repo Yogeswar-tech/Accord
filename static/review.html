@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Accord — Review Desk (Sharma Interiors)</title>
+  <style>
+    :root {
+      --navy: #0b1f3a;
+      --navy-2: #15345d;
+      --bg: #f3f6fb;
+      --card: #ffffff;
+      --border: #d8e1ee;
+      --text: #0f172a;
+      --muted: #52637a;
+      --ok: #15803d;
+      --warn: #b45309;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 1.1rem; }
+    nav { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    nav a {
+      color: #dbeafe;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+    }
+    nav a.active { background: rgba(255,255,255,0.16); color: #fff; }
+    .container { max-width: 1050px; margin: 18px auto; padding: 0 14px; display: flex; flex-direction: column; gap: 14px; }
+    .toolbar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    select, input[type="text"] {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.92rem;
+    }
+    .cr-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 2px 6px rgba(11,31,58,0.04);
+    }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: var(--navy);
+    }
+    .pill.warn { background: #fef3c7; color: var(--warn); }
+    .pill.excl { background: #fee2e2; color: var(--danger); }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    @media (max-width: 820px) { .grid-3 { grid-template-columns: 1fr; } }
+    .subbox {
+      background: #f8fafd;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+    .subbox h3 { margin: 0 0 6px 0; font-size: 0.85rem; color: var(--navy); text-transform: uppercase; letter-spacing: 0.03em; }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 15px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: var(--navy);
+    }
+    button.approve { background: var(--ok); }
+    button.reject { background: var(--danger); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .toast { font-size: 0.86rem; font-weight: 600; color: var(--navy); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Accord — Review Desk</h1>
+    <nav>
+      <a href="/static/worker.html">Worker</a>
+      <a href="/static/review.html" class="active">Review Desk</a>
+      <a href="/static/dashboard.html">Dashboard</a>
+      <a href="/static/text.html">Text Mode</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="toolbar">
+      <div class="row">
+        <label for="roleSelect" style="font-weight:700; color:var(--navy);">Acting Role:</label>
+        <select id="roleSelect">
+          <option value="specialist">Specialist (Feasibility Check)</option>
+          <option value="client">Client (Priya Mehta — Final Approval)</option>
+        </select>
+        <input id="actorInput" type="text" value="specialist-anil" placeholder="Actor name" />
+      </div>
+      <div class="row">
+        <span id="toast" class="toast"></span>
+        <span id="pendingCount" class="pill warn">0 pending</span>
+      </div>
+    </section>
+
+    <section id="listContainer"></section>
+  </main>
+
+  <script>
+    const roleSelect = document.getElementById("roleSelect");
+    const actorInput = document.getElementById("actorInput");
+    const listContainer = document.getElementById("listContainer");
+    const pendingCount = document.getElementById("pendingCount");
+    const toast = document.getElementById("toast");
+
+    roleSelect.onchange = () => {
+      actorInput.value = roleSelect.value === "specialist" ? "specialist-anil" : "priya-mehta";
+      pollPending();
+    };
+
+    async function doAction(crId, action) {
+      toast.textContent = `Sending ${action}...`;
+      const actor = actorInput.value.trim() || roleSelect.value;
+      const body = {
+        actor,
+        comment: `${action} from Review Desk (${roleSelect.value})`,
+        idempotency_key: action === "approve" ? `exec-${crId}` : null
+      };
+      const res = await fetch(`/api/change_requests/${encodeURIComponent(crId)}/${action}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.textContent = `Blocked (${res.status}): ${data.detail || "Action rejected"}`;
+        toast.style.color = "var(--danger)";
+      } else {
+        toast.textContent = `${crId}: ${action} succeeded.`;
+        toast.style.color = "var(--ok)";
+      }
+      await pollPending();
+    }
+
+    async function pollPending() {
+      try {
+        const crs = await fetch("/api/change_requests?status=pending").then(r => r.json());
+        const role = roleSelect.value;
+        const targetStage = role === "specialist" ? "pending_specialist" : "pending_client";
+        const roleCrs = crs.filter(c => c.status === targetStage);
+        pendingCount.textContent = `${roleCrs.length} for ${role} (${crs.length} total)`;
+
+        if (roleCrs.length === 0) {
+          listContainer.innerHTML = `<div class="cr-card"><strong>No pending change requests for ${role}.</strong><span style="color:var(--muted); font-size:0.9rem;">(${crs.length} pending in other stage. Polling every 1s.)</span></div>`;
+          return;
+        }
+
+        listContainer.innerHTML = "";
+        for (const cr of roleCrs) {
+          const latest = cr.versions[cr.versions.length - 1] || {};
+          const selId = (cr.selected_option && cr.selected_option.option_id) || (typeof cr.selected_option === "string" ? cr.selected_option : null);
+          const opt = cr.selected_option || (cr.options || []).find(o => o.option_id === selId) || (cr.options || [])[0];
+          const clauses = (cr.agreement_check && cr.agreement_check.matching_clauses) || [];
+          const itemsText = (latest.items || []).map(i => `${i.quantity || i.qty}x ${i.name || i.item}`).join(", ");
+
+          const card = document.createElement("article");
+          card.className = "cr-card";
+
+          const header = document.createElement("div");
+          header.className = "row";
+          header.style.justifyContent = "space-between";
+          header.innerHTML = `
+            <div class="row">
+              <strong style="font-size:1.05rem; color:var(--navy);">${cr.cr_id}</strong>
+              <span class="pill">${cr.job_id}</span>
+              <span class="pill warn">${cr.status}</span>
+              <span class="pill">v${latest.n || cr.versions.length}</span>
+            </div>
+            <span style="font-size:0.82rem; color:var(--muted);">Updated: ${new Date(cr.updated_at).toLocaleTimeString()}</span>
+          `;
+          card.appendChild(header);
+
+          const grid = document.createElement("div");
+          grid.className = "grid-3";
+
+          const reqBox = document.createElement("div");
+          reqBox.className = "subbox";
+          reqBox.innerHTML = `
+            <h3>Request &amp; Version</h3>
+            <div><strong>Items:</strong> ${itemsText || "—"}</div>
+            <div><strong>Requested Deadline:</strong> ${latest.requested_deadline || "—"}</div>
+            <div><strong>Utterance:</strong> "${latest.source_utterance || "—"}"</div>
+            <div><strong>Revisions:</strong> ${cr.versions.length}</div>
+          `;
+
+          const agrBox = document.createElement("div");
+          agrBox.className = "subbox";
+          const clauseHtml = clauses.length
+            ? clauses.map(c => `<div><span class="pill excl">Clause ${c.clause_id} (${c.category})</span><div style="margin-top:4px;">${c.text}</div></div>`).join("")
+            : "<div>Clause 4.2: Additional units beyond listed scope are excluded and billed as a change.</div>";
+          agrBox.innerHTML = `<h3>Agreement Clause Evidence</h3>${clauseHtml}`;
+
+          const impBox = document.createElement("div");
+          impBox.className = "subbox";
+          if (opt) {
+            impBox.innerHTML = `
+              <h3>Impact (Option ${opt.option_id})</h3>
+              <div><strong>Cost:</strong> +Rs ${Number(opt.extra_cost_inr).toLocaleString("en-IN")}</div>
+              <div><strong>New Job Total:</strong> Rs ${Number(opt.new_total_inr).toLocaleString("en-IN")}</div>
+              <div><strong>Labour &amp; Crew:</strong> ${opt.labour_days} days (${opt.crew_type})</div>
+              <div><strong>Target Deadline:</strong> ${opt.deadline}</div>
+            `;
+          } else {
+            impBox.innerHTML = `<h3>Impact</h3><div>No option selected yet.</div>`;
+          }
+
+          grid.appendChild(reqBox);
+          grid.appendChild(agrBox);
+          grid.appendChild(impBox);
+          card.appendChild(grid);
+
+          const actions = document.createElement("div");
+          actions.className = "row";
+
+          const feasibleBtn = document.createElement("button");
+          feasibleBtn.textContent = "Mark feasible (Specialist)";
+          feasibleBtn.disabled = !(role === "specialist" && cr.status === "pending_specialist");
+          feasibleBtn.onclick = () => doAction(cr.cr_id, "mark_feasible");
+
+          const approveBtn = document.createElement("button");
+          approveBtn.className = "approve";
+          approveBtn.textContent = "Approve (Client)";
+          approveBtn.disabled = !(role === "client" && cr.status === "pending_client");
+          approveBtn.onclick = () => doAction(cr.cr_id, "approve");
+
+          const rejectBtn = document.createElement("button");
+          rejectBtn.className = "reject";
+          rejectBtn.textContent = "Reject";
+          rejectBtn.disabled = !((role === "specialist" && cr.status === "pending_specialist") || (role === "client" && cr.status === "pending_client"));
+          rejectBtn.onclick = () => doAction(cr.cr_id, "reject");
+
+          actions.appendChild(feasibleBtn);
+          actions.appendChild(approveBtn);
+          actions.appendChild(rejectBtn);
+          card.appendChild(actions);
+
+          listContainer.appendChild(card);
+        }
+      } catch (_) {}
+    }
+
+    pollPending();
+    setInterval(pollPending, 1000);
+  </script>
+</body>
+</html>

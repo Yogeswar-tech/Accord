@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Accord — Operations Dashboard (Sharma Interiors)</title>
+  <style>
+    :root {
+      --navy: #0b1f3a;
+      --navy-2: #15345d;
+      --bg: #f3f6fb;
+      --card: #ffffff;
+      --border: #d8e1ee;
+      --text: #0f172a;
+      --muted: #52637a;
+      --ok: #15803d;
+      --amber: #d97706;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 1.1rem; }
+    nav { display: flex; gap: 10px; flex-wrap: wrap; }
+    nav a {
+      color: #dbeafe;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+    }
+    nav a.active { background: rgba(255,255,255,0.16); color: #fff; }
+    .container { max-width: 1180px; margin: 18px auto; padding: 0 14px; display: flex; flex-direction: column; gap: 16px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    @media (max-width: 860px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--navy);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .kpi .label { font-size: 0.8rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .kpi .val { font-size: 1.65rem; font-weight: 800; color: var(--navy); margin-top: 4px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 2px 6px rgba(11,31,58,0.04);
+    }
+    .card h2 { margin: 0 0 10px 0; font-size: 1rem; color: var(--navy); }
+    .timeline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .step {
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--muted);
+    }
+    .step.done {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: var(--ok);
+    }
+    .step.amber {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: var(--amber);
+    }
+    .cr-row {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fafcff;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--navy); background: #f8fafd; font-weight: 700; }
+    .type-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: var(--navy);
+    }
+    .type-pill.blocked { background: #fee2e2; color: var(--danger); }
+    .type-pill.exec { background: #dcfce7; color: var(--ok); }
+    .mono { font-family: ui-monospace, monospace; font-size: 0.76rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Accord — Executive &amp; Audit Dashboard</h1>
+    <nav>
+      <a href="/static/worker.html">Worker</a>
+      <a href="/static/review.html">Review Desk</a>
+      <a href="/static/dashboard.html" class="active">Dashboard</a>
+      <a href="/static/text.html">Text Mode</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="label">Median First-Audio Latency</div>
+        <div id="kpiLatency" class="val">— ms</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Tool Calls</div>
+        <div id="kpiTools" class="val">0</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Blocked Writes</div>
+        <div id="kpiBlocked" class="val" style="color:var(--danger);">0</div>
+      </div>
+      <div class="kpi">
+        <div class="label">JOB-101 Current Total</div>
+        <div id="kpiJob" class="val">Rs 2,40,000</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>JOB-101 Live Record (Sharma Interiors — Priya Mehta)</h2>
+      <div id="jobSummary" style="font-size:0.93rem;">Loading...</div>
+    </section>
+
+    <section class="card">
+      <h2>Change Request Timelines</h2>
+      <div id="timelines">Loading...</div>
+    </section>
+
+    <section class="card">
+      <h2>Latest Append-Only Audit Events</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>Event Type</th>
+            <th>Actor</th>
+            <th>CR / Job</th>
+            <th>Before → After</th>
+          </tr>
+        </thead>
+        <tbody id="auditBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    function median(arr) {
+      if (!arr || arr.length === 0) return null;
+      const sorted = [...arr].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      return sorted.length % 2 !== 0
+        ? sorted[mid]
+        : (sorted[mid - 1] + sorted[mid]) / 2;
+    }
+
+    function renderTimeline(cr) {
+      if (cr.status === "rejected") {
+        return `<span class="step done">✓ Request captured</span><span class="step" style="background:#fee2e2;border-color:#fca5a5;color:var(--danger);">✕ Rejected</span>`;
+      }
+      const hasDraft = (cr.versions || []).length > 0;
+      const hasAgr = Boolean(cr.agreement_check);
+      const hasSpec = (cr.approvals || []).some(a => a.stage === "specialist" && a.decision === "feasible");
+      const hasClient = (cr.approvals || []).some(a => a.stage === "client" && a.decision === "approved");
+      const isExecuted = cr.status === "executed";
+
+      const steps = [
+        { label: "Request captured", state: hasDraft ? "done" : "" },
+        { label: "Agreement checked", state: hasAgr ? "done" : "" },
+        { label: "Expert review recorded", state: hasSpec ? "done" : "" },
+        { label: "Approval confirmed", state: hasClient ? "done" : "" },
+        { label: "Work order updated", state: isExecuted ? "done" : "" },
+        { label: "Billing pending", state: isExecuted ? "amber" : "" },
+      ];
+
+      return steps.map(s => {
+        const icon = s.state === "done" ? "✓ " : (s.state === "amber" ? "● " : "○ ");
+        return `<span class="step ${s.state}">${icon}${s.label}</span>`;
+      }).join("");
+    }
+
+    async function pollAll() {
+      try {
+        const [job, crs, metrics, audit] = await Promise.all([
+          fetch("/api/jobs/JOB-101").then(r => r.json()),
+          fetch("/api/change_requests").then(r => r.json()),
+          fetch("/api/metrics").then(r => r.json()),
+          fetch("/api/audit").then(r => r.json()),
+        ]);
+
+        const med = median(metrics.first_audio_ms || []);
+        document.getElementById("kpiLatency").textContent = med === null ? "— ms" : `${Math.round(med)} ms`;
+        document.getElementById("kpiTools").textContent = String(metrics.tool_calls || 0);
+        document.getElementById("kpiBlocked").textContent = String(metrics.blocked_writes || 0);
+        document.getElementById("kpiJob").textContent = `Rs ${Number(job.price_inr).toLocaleString("en-IN")}`;
+
+        document.getElementById("jobSummary").textContent =
+          `Scope: ${job.scope_summary} | Wardrobes: ${job.wardrobe_count} | Deadline: ${job.deadline} | Price: Rs ${Number(job.price_inr).toLocaleString("en-IN")}`;
+
+        const timelinesEl = document.getElementById("timelines");
+        if (crs.length === 0) {
+          timelinesEl.innerHTML = `<div style="color:var(--muted);">No change requests captured yet.</div>`;
+        } else {
+          timelinesEl.innerHTML = crs.map(cr => {
+            const latest = cr.versions[cr.versions.length - 1] || {};
+            const selId = (cr.selected_option && cr.selected_option.option_id) || (typeof cr.selected_option === "string" ? cr.selected_option : null);
+            return `
+              <div class="cr-row">
+                <div>
+                  <strong>${cr.cr_id}</strong> (${cr.job_id}) —
+                  Status: <strong>${cr.status}</strong> |
+                  Version: v${latest.n || cr.versions.length} |
+                  Option: ${selId || "—"}
+                </div>
+                <div class="timeline">${renderTimeline(cr)}</div>
+              </div>
+            `;
+          }).join("");
+        }
+
+        const bodyEl = document.getElementById("auditBody");
+        const latestAudit = [...audit].reverse().slice(0, 20);
+        bodyEl.innerHTML = latestAudit.map(ev => {
+          const pillCls = ev.type === "blocked_write" ? "blocked" : (ev.type === "executed" || ev.type === "change_executed" || ev.type === "job_updated" ? "exec" : "");
+          return `
+            <tr>
+              <td class="mono">${new Date(ev.timestamp).toLocaleString()}</td>
+              <td><span class="type-pill ${pillCls}">${ev.type}</span></td>
+              <td>${ev.actor}</td>
+              <td class="mono">${ev.cr_id || ""} ${ev.job_id || ""}</td>
+              <td class="mono">${JSON.stringify(ev.before)} → ${JSON.stringify(ev.after)}</td>
+            </tr>
+          `;
+        }).join("");
+      } catch (_) {}
+    }
+
+    pollAll();
+    setInterval(pollAll, 1000);
+  </script>
+</body>
+</html>

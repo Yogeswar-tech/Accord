@@ -1,0 +1,20 @@
+# Environment & secrets (never commit .env)
+.env
+.env.*
+!.env.example
+*.json.key
+*service_account*.json
+
+# Python virtualenvs & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.coverage
+
+# Logs & OS artifacts
+*.log
+.DS_Store
+Thumbs.db
