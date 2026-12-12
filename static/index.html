@@ -640,16 +640,29 @@
       vConnPill.className = "pill " + (ok ? "ok" : "");
     }
 
-    vConnectBtn.onclick = () => {
-      if (vWs && vWs.readyState === WebSocket.OPEN) return;
-      ensurePlayCtx();
+    let pendingVoiceActions = [];
+    let voiceSessionReady = false;
+
+    function connectVoice() {
+      if (vWs && (vWs.readyState === WebSocket.OPEN || vWs.readyState === WebSocket.CONNECTING)) return;
+      voiceSessionReady = false;
       const proto = location.protocol === "https:" ? "wss:" : "ws:";
       vWs = new WebSocket(`${proto}//${location.host}/ws/voice?actor=worker`);
-      vWs.onopen = () => { setVoiceConnected(true); addBubble(vFeed, "sys", "Connecting to Gemini Live voice..."); };
+      vConnPill.textContent = "Connecting...";
+      vConnPill.className = "pill warn";
+      vWs.onopen = () => {
+        setVoiceConnected(true);
+        addBubble(vFeed, "sys", "Connecting to Gemini Live voice...");
+      };
       vWs.onmessage = (evt) => {
         const msg = JSON.parse(evt.data);
         if (msg.type === "session_ready") {
+          voiceSessionReady = true;
           addBubble(vFeed, "sys", "Voice session ready. Tap Speak or Type instead.");
+          while (pendingVoiceActions.length > 0) {
+            const fn = pendingVoiceActions.shift();
+            try { fn(); } catch (_) {}
+          }
         } else if (msg.type === "input_transcript") {
           if (!curInBubble) curInBubble = addBubble(vFeed, "user", "You: ");
           curInBubble.textContent += msg.text || "";
@@ -691,22 +704,42 @@
         }
       };
       vWs.onclose = async () => {
+        voiceSessionReady = false;
         if (isRecording) await stopMic();
         setVoiceConnected(false);
         addBubble(vFeed, "sys", "Voice session closed.");
       };
+    }
+
+    vConnectBtn.onclick = () => {
+      ensurePlayCtx();
+      connectVoice();
     };
 
     vDisconnectBtn.onclick = async () => {
       if (isRecording) await stopMic();
       if (vWs) vWs.close();
     };
-    vSpeakBtn.onclick = async () => isRecording ? await stopMic() : await startMic();
+    vSpeakBtn.onclick = async () => {
+      ensurePlayCtx();
+      if (!vWs || vWs.readyState !== WebSocket.OPEN || !voiceSessionReady) {
+        pendingVoiceActions.push(() => { startMic(); });
+        connectVoice();
+        return;
+      }
+      if (isRecording) await stopMic();
+      else await startMic();
+    };
 
     function sendVoiceText(text) {
       const t = (text || "").trim();
-      if (!t || !vWs || vWs.readyState !== WebSocket.OPEN) return;
+      if (!t) return;
       ensurePlayCtx();
+      if (!vWs || vWs.readyState !== WebSocket.OPEN || !voiceSessionReady) {
+        pendingVoiceActions.push(() => sendVoiceText(t));
+        connectVoice();
+        return;
+      }
       clearPlaybackQueue();
       addBubble(vFeed, "user", "You: " + t);
       curInBubble = null; curOutBubble = null;
@@ -714,11 +747,11 @@
     }
     vTypeForm.onsubmit = (e) => { e.preventDefault(); sendVoiceText(vTypeInput.value); vTypeInput.value = ""; };
     document.querySelectorAll(".v-quick").forEach(b => {
-      b.onclick = () => {
-        if (!vWs || vWs.readyState !== WebSocket.OPEN) { vTypeInput.value = b.dataset.text; return; }
-        sendVoiceText(b.dataset.text);
-      };
+      b.onclick = () => sendVoiceText(b.dataset.text);
     });
+
+    // Auto-connect voice session on page load so Speak / quick buttons work immediately
+    connectVoice();
 
     // ---------------- TEXT MODE (/chat) ----------------
     const tConnectBtn = document.getElementById("tConnectBtn");
