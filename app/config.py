@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from typing import Literal, Optional
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -30,6 +31,23 @@ class Settings(BaseSettings):
     firestore_emulator_host: Optional[str] = Field(
         default=None, alias="FIRESTORE_EMULATOR_HOST"
     )
+
+    @model_validator(mode="after")
+    def _detect_cloud_run_project(self) -> "Settings":
+        # On Cloud Run (K_SERVICE is set), auto-detect the runtime project from ADC if omitted.
+        if (
+            not (self.google_cloud_project or "").strip()
+            and os.environ.get("K_SERVICE")
+        ):
+            try:
+                import google.auth
+
+                _, project_id = google.auth.default()
+                if project_id:
+                    self.google_cloud_project = project_id
+            except Exception:
+                pass
+        return self
 
     @property
     def use_vertex_ai(self) -> bool:
